@@ -79,6 +79,9 @@ app.use((req, res, next) => {
     next();
 });
 
+// 🧭 Admin Dashboard page (আলাদা URL; data/backup API গুলো আগের মতোই admin-auth protected)
+app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
+
 // ❤️ Health check
 app.get("/health", (req, res) => res.jsonp({
     code: 200,
