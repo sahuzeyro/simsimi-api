@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Baby Bot • API Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Colors */
+      --primary: #0084ff;
+      --primary-grad: linear-gradient(135deg, #00B2FF 0%, #006AFF 100%);
+      --bg-color: #ffffff;
+      --header-bg: #ffffff;
+      --input-bg: #f0f2f5;
+      --text-main: #050505;
+      --text-sub: #65676b;
+      --bot-msg-bg: #e4e6eb;
+      --user-msg-text: #ffffff;
+      --code-bg: #e4e6eb;
+      --shadow: 0 2px 8px rgba(0,0,0,0.1);
+      --bot-profile: url('https://i.imgur.com/NJE6q86.jpeg');
+    }
+
+    body.dark-mode {
+      --bg-color: #18191a;
+      --header-bg: #242526;
+      --input-bg: #3a3b3c;
+      --text-main: #e4e6eb;
+      --text-sub: #b0b3b8;
+      --bot-msg-bg: #303030;
+      --code-bg: #18191a;
+      --shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    /* Dynamic Themes */
+    body.theme-purple { --primary: #a855f7; --primary-grad: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%); }
+    body.theme-orange { --primary: #f97316; --primary-grad: linear-gradient(135deg, #fb923c 0%, #ea580c 100%); }
+    body.theme-green { --primary: #22c55e; --primary-grad: linear-gradient(135deg, #4ade80 0%, #16a34a 100%); }
+
+    body {
+      margin: 0; font-family: 'Segoe UI', sans-serif;
+      background: var(--bg-color); color: var(--text-main);
+      display: flex; flex-direction: column; height: 100dvh;
+      overflow: hidden; transition: background 0.3s;
+    }
+
+    /* --- HEADER --- */
+    header {
+      background: var(--header-bg); padding: 10px 15px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1); z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-pic {
+      width: 40px; height: 40px; border-radius: 50%;
+      object-fit: cover; border: 2px solid var(--primary); padding: 2px;
+    }
+    .header-text h3 { margin: 0; font-size: 16px; }
+    .header-text p { margin: 0; font-size: 12px; color: var(--text-sub); }
+    .header-actions i {
+      font-size: 20px; margin-left: 15px; cursor: pointer; color: var(--primary);
+    }
+
+    /* --- NAV --- */
+    nav { display: flex; background: var(--header-bg); border-bottom: 1px solid rgba(0,0,0,0.05); }
+    nav button {
+      flex: 1; padding: 12px; border: none; background: transparent;
+      color: var(--text-sub); font-weight: 600; cursor: pointer; position: relative;
+    }
+    nav button.active { color: var(--primary); }
+    nav button.active::after {
+      content: ''; position: absolute; bottom: 0; left: 25%;
+      width: 50%; height: 3px; background: var(--primary); border-radius: 10px 10px 0 0;
+    }
+
+    /* --- SECTIONS --- */
+    section {
+      flex: 1; display: none; flex-direction: column; overflow: hidden; position: relative;
+    }
+    section.active { display: flex; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* --- CHAT AREA --- */
+    #chat-box {
+      flex: 1; padding: 20px 15px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth; position: relative; z-index: 1;
+    }
+    #chat-box::before {
+      content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background-image: var(--bot-profile); background-size: cover; background-position: center;
+      opacity: 0.08; z-index: -1; pointer-events: none;
+    }
+
+    .message {
+      display: flex; align-items: flex-end; max-width: 80%;
+      animation: msgPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes msgPop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .msg-content {
+      padding: 10px 16px; border-radius: 18px; font-size: 15px;
+      line-height: 1.4; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .user { align-self: flex-end; }
+    .user .msg-content { background: var(--primary-grad); color: var(--user-msg-text); border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; }
+    .bot .msg-content { background: var(--bot-msg-bg); color: var(--text-main); border-bottom-left-radius: 4px; }
+    .bot img { width: 28px; height: 28px; border-radius: 50%; margin-right: 8px; border: 1px solid rgba(0,0,0,0.1); }
+
+    /* --- INPUT AREA --- */
+    .input-area {
+      padding: 10px; background: var(--header-bg); display: flex; align-items: center; gap: 8px;
+      border-top: 1px solid rgba(0,0,0,0.1); position: relative;
+    }
+    .icon-btn { color: var(--primary); background: none; border: none; font-size: 20px; cursor: pointer; padding: 8px; }
+    #userMessage {
+      flex: 1; padding: 12px 15px; border-radius: 20px; border: none;
+      background: var(--input-bg); color: var(--text-main); outline: none; font-size: 16px;
+    }
+    #sendBtn {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white;
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    /* --- INFO TAB STYLING --- */
+    #info { padding: 15px; overflow-y: auto; }
+    
+    .card {
+      background: var(--header-bg); padding: 20px; margin-bottom: 20px;
+      border-radius: 15px; box-shadow: var(--shadow);
+    }
+    .card h2 { color: var(--primary); margin-top: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+
+    /* System Stats Grid */
+    .sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-card {
+      background: var(--input-bg); padding: 15px; border-radius: 12px;
+      text-align: center; position: relative;
+    }
+    .stat-icon { font-size: 20px; margin-bottom: 5px; opacity: 0.8; }
+    .stat-value { font-size: 18px; font-weight: bold; display: block; margin: 5px 0; }
+    .stat-label { font-size: 12px; color: var(--text-sub); }
+    .progress-track {
+      width: 100%; height: 4px; background: rgba(0,0,0,0.1);
+      border-radius: 2px; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+    /* Status Colors */
+    .cpu-c { color: #ff4757; } .cpu-c .progress-fill { background: #ff4757; }
+    .ram-c { color: #2ed573; } .ram-c .progress-fill { background: #2ed573; }
+    .str-c { color: #ffa502; } .str-c .progress-fill { background: #ffa502; }
+    .upt-c { color: #5352ed; }
+
+    /* API Documentation Style */
+    .api-block {
+      background: var(--input-bg); border-radius: 10px; margin-bottom: 15px;
+      overflow: hidden; border: 1px solid rgba(0,0,0,0.05);
+    }
+    .api-header {
+      background: rgba(0,132,255,0.1); padding: 10px 15px;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .method {
+      background: #0084ff; color: white; padding: 2px 8px;
+      border-radius: 4px; font-size: 12px; font-weight: bold;
+    }
+    .endpoint { font-family: monospace; font-weight: 600; color: var(--text-main); font-size: 14px; }
+    
+    .api-body { padding: 15px; font-size: 13px; color: var(--text-sub); }
+    .api-body p { margin: 5px 0 10px; }
+    .param-list { list-style: none; padding: 0; margin: 0; }
+    .param-list li { margin-bottom: 5px; }
+    .param-list code { background: var(--header-bg); padding: 2px 5px; border-radius: 4px; border: 1px solid #ddd; color: #e91e63; font-family: monospace; }
+    
+    .example-box {
+      background: var(--code-bg); padding: 10px; border-radius: 6px;
+      margin-top: 10px; font-family: monospace; font-size: 12px;
+      color: var(--text-main); border-left: 3px solid var(--primary);
+      word-break: break-all;
+    }
+
+    /* --- SETTINGS MODAL --- */
+    .modal {
+      position: fixed; top:0; left:0; width:100%; height:100%;
+      background: rgba(0,0,0,0.5); z-index: 1000; display: none;
+      align-items: center; justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--header-bg); width: 85%; max-width: 320px;
+      padding: 20px; border-radius: 15px;
+    }
+    .theme-circle {
+      width: 35px; height: 35px; border-radius: 50%; cursor: pointer;
+      border: 2px solid #ddd; display: inline-block; margin-right: 10px;
+    }
+    
+    /* Others */
+    .suggestion-chips { padding: 10px; display: flex; gap: 8px; overflow-x: auto; background: var(--bg-color); }
+    .chip {
+      background: var(--input-bg); padding: 6px 14px; border-radius: 20px;
+      font-size: 13px; white-space: nowrap; cursor: pointer; border: 1px solid transparent;
+    }
+    .emoji-picker {
+      position: absolute; bottom: 75px; left: 10px; background: var(--header-bg);
+      border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+      display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px; gap: 5px; display: none; width: 280px;
+    }
+    .emoji-picker.show { display: grid; }
+    .styled-input {
+      width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ddd;
+      border-radius: 10px; background: var(--input-bg); color: var(--text-main); outline: none; box-sizing: border-box;
+    }
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: white;
+      border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+    /* Typing */
+    .typing { display: flex; gap: 4px; padding: 10px 15px !important; align-items: center; }
+    .dot { width: 6px; height: 6px; background: #888; border-radius: 50%; animation: bounce 1.4s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; } .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <img src="https://i.imgur.com/NJE6q86.jpeg" class="header-pic" alt="Bot">
+      <div class="header-text">
+        <h3>Baby Bot</h3>
+        <p>● Active Now</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <i class="fas fa-moon" id="darkModeBtn"></i>
+      <i class="fas fa-cog" onclick="toggleModal('settingsModal')"></i>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="switchTab('chat')">Chat</button>
+    <button onclick="switchTab('teach')">Teach</button>
+    <button onclick="switchTab('info')">Info</button>
+  </nav>
+
+  <section id="chat" class="active">
+    <div id="chat-box"></div>
+    <div class="suggestion-chips">
+      <div class="chip" onclick="sendChip('Hello!')">👋 Hello</div>
+      <div class="chip" onclick="sendChip('How are you?')">🤔 How are you?</div>
+      <div class="chip" onclick="sendChip('Tell me a joke')">😂 Joke</div>
+      <div class="chip" onclick="sendChip('Love you')">❤️ Love</div>
+    </div>
+    <div class="input-area">
+      <div class="emoji-picker" id="emojiPicker"></div>
+      <button class="icon-btn" onclick="toggleEmoji()"><i class="fas fa-smile" style="color:#f7b928"></i></button>
+      <input type="text" id="userMessage" placeholder="Type a message..." autocomplete="off">
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()"><i class="fas fa-microphone"></i></button>
+      <button id="sendBtn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </section>
+
+  <section id="teach">
+    <div class="card" style="margin: 20px;">
+      <h2><i class="fas fa-graduation-cap"></i> Teach Me</h2>
+      <p style="color:var(--text-sub); font-size:14px;">Teach the bot new replies.</p>
+      <input type="text" class="styled-input" id="teachAsk" placeholder="User says...">
+      <input type="text" class="styled-input" id="teachAns" placeholder="Bot replies...">
+      <button class="btn-primary" onclick="teachBot()">Submit</button>
+    </div>
+  </section>
+
+  <section id="info">
+    
+    <div class="card">
+      <h2><i class="fas fa-chart-pie"></i> System Live Status</h2>
+      <div class="sys-grid">
+        <div class="stat-card cpu-c">
+          <i class="fas fa-microchip stat-icon"></i>
+          <span class="stat-value" id="cpuVal">0%</span>
+          <span class="stat-label">CPU Usage</span>
+          <div class="progress-track"><div class="progress-fill" id="cpuBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card ram-c">
+          <i class="fas fa-memory stat-icon"></i>
+          <span class="stat-value" id="ramVal">0%</span>
+          <span class="stat-label">RAM Usage</span>
+          <div class="progress-track"><div class="progress-fill" id="ramBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card str-c">
+          <i class="fas fa-hdd stat-icon"></i>
+          <span class="stat-value" id="strVal">0%</span>
+          <span class="stat-label">Storage</span>
+          <div class="progress-track"><div class="progress-fill" id="strBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card upt-c">
+          <i class="fas fa-clock stat-icon"></i>
+          <span class="stat-value" id="uptVal" style="font-size:14px">00:00:00</span>
+          <span class="stat-label">System Uptime</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i class="fas fa-code"></i> API Endpoints</h2>
+      
+      <div class="api-block">
+        <div class="api-header">
+          <span class="method">GET</span>
+          <span class="endpoint">/simsimi</span>
+        </div>
+        <div class="api-body">
+          <p>Get a response from the AI chatbot.</p>
+          <ul class="param-list">
+            <li><code>text</code> - The user's message (Required)</li>
+          </ul>
+          <div class="example-box">
+            /simsimi?text=Hello
+          </div>
+        </div>
+      </div>
+
+      <div class="api-block">
+        <div class="api-header">
+          <span class="method">GET</span>
+          <span class="endpoint">/teach</span>
+        </div>
+        <div class="api-body">
+          <p>Train the bot with custom Question & Answer.</p>
+          <ul class="param-list">
+            <li><code>ask</code> - The question (e.g. "Hi")</li>
+            <li><code>ans</code> - The reply (e.g. "Hello Sir")</li>
+          </ul>
+          <div class="example-box">
+            /teach?ask=Hi&ans=Hello%20Sir
+          </div>
+        </div>
+      </div>
+
+      <div class="api-block">
+        <div class="api-header">
+          <span class="method">GET</span>
+          <span class="endpoint">/stats</span>
+        </div>
+        <div class="api-body">
+          <p>Retrieve system stats, total hits and teach count.</p>
+          <div class="example-box">
+            /stats
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #ddd; margin-top:15px; padding-top:15px;">
+        <p style="font-size:13px; margin:5px 0;"><strong>Database Stats:</strong></p>
+        <div style="display:flex; justify-content:space-between; color:var(--text-sub); font-size:13px;">
+          <span>Total API Hits: <strong id="totalHits">...</strong></span>
+          <span>Total Teaches: <strong id="totalTeaches">...</strong></span>
+        </div>
+      </div>
+      
+      <button class="btn-primary" style="background:#ff4757; margin-top:20px;" onclick="clearHistory()">
+        <i class="fas fa-trash"></i> Reset Chat
+      </button>
+    </div>
+
+    <p style="text-align:center; color:#aaa; font-size:11px;">© 2025 BABY BOT • DEV ULLASH</p>
+  </section>
+
+  <div id="settingsModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0">Settings</h3>
+      <p><strong>Color Theme</strong></p>
+      <div style="margin-bottom:20px;">
+        <div class="theme-circle" style="background:#0084ff;" onclick="setTheme('theme-blue')"></div>
+        <div class="theme-circle" style="background:#a855f7;" onclick="setTheme('theme-purple')"></div>
+        <div class="theme-circle" style="background:#f97316;" onclick="setTheme('theme-orange')"></div>
+        <div class="theme-circle" style="background:#22c55e;" onclick="setTheme('theme-green')"></div>
+      </div>
+      <p><strong>Wallpaper URL</strong></p>
+      <input type="text" class="styled-input" id="bgUrlInput" placeholder="Paste image link..." onchange="setWallpaper(this.value)">
+      <p><strong>Bot Voice</strong></p>
+      <button id="ttsToggle" class="btn-primary" style="padding:8px;" onclick="toggleTTS()">Voice Reply: OFF</button>
+      <button class="btn-primary" style="margin-top:15px; background:#666;" onclick="toggleModal('settingsModal')">Close</button>
+    </div>
+  </div>
+
+  <audio id="snd-send" src="https://cdn.pixabay.com/audio/2022/03/15/audio_243f11d990.mp3"></audio>
+  <audio id="snd-receive" src="https://cdn.pixabay.com/audio/2022/03/10/audio_c8c8a73467.mp3"></audio>
+
+  <script>
+    const API_BASE = ""; 
+
+    // --- STATE ---
+    let chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
+    let isTTSActive = JSON.parse(localStorage.getItem('isTTSActive')) || false;
+    let currentTheme = localStorage.getItem('theme') || 'theme-blue';
+    let isDarkMode = JSON.parse(localStorage.getItem('isDarkMode')) || false;
+    let wallpaper = localStorage.getItem('wallpaper') || '';
+
+    // --- INIT ---
+    window.onload = () => {
+        loadChat();
+        setTheme(currentTheme);
+        if(isDarkMode) document.body.classList.add('dark-mode');
+        updateWallpaper(wallpaper);
+        updateTTSButton();
+        generateEmojis();
+        
+        // Start Stats Loop
+        updateStats();
+        setInterval(updateStats, 2000); 
+    };
+
+    // --- CHAT FUNCTIONS ---
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("userMessage");
+
+    function loadChat() {
+        chatBox.innerHTML = '';
+        if(chatHistory.length === 0) {
+            addBubble("Hi! I am Baby Bot. How can I help?", "bot", false);
+        } else {
+            chatHistory.forEach(msg => addBubble(msg.text, msg.sender, false));
+        }
+    }
+
+    function addBubble(text, sender, save = true) {
+        const div = document.createElement("div");
+        div.className = `message ${sender}`;
+        let content = '';
+        if(sender === 'bot') content += `<img src="https://i.imgur.com/NJE6q86.jpeg" alt="Bot">`;
+        content += `<div class="msg-content">${text}</div>`;
+        div.innerHTML = content;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        if(save) {
+            chatHistory.push({ text, sender });
+            if(chatHistory.length > 50) chatHistory.shift();
+            localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+            const audioId = sender === 'user' ? 'snd-send' : 'snd-receive';
+            document.getElementById(audioId).play().catch(()=>{});
+        }
+    }
+
+    function showTyping() {
+        const div = document.createElement("div");
+        div.id = "typing-bubble"; div.className = "message bot";
+        div.innerHTML = `<img src="https://i.imgur.com/NJE6q86.jpeg"><div class="msg-content typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+        chatBox.appendChild(div); chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+        addBubble(text, "user");
+        userInput.value = "";
+        document.getElementById('emojiPicker').classList.remove('show');
+        showTyping();
+        try {
+            const res = await fetch(`${API_BASE}/simsimi?text=${encodeURIComponent(text)}`);
+            const data = await res.json();
+            document.getElementById("typing-bubble").remove();
+            const reply = data.response || "I am learning...";
+            addBubble(reply, "bot");
+            if(isTTSActive) speak(reply);
+        } catch (err) {
+            if(document.getElementById("typing-bubble")) document.getElementById("typing-bubble").remove();
+            addBubble("⚠️ Network Error", "bot");
+        }
+    }
+
+    function sendChip(text) { userInput.value = text; sendMessage(); }
+    userInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+    // --- SYSTEM STATS & API ---
+    async function updateStats() {
+        try {
+            const res = await fetch(`${API_BASE}/stats`);
+            const data = await res.json();
+            
+            // Basic Counts
+            document.getElementById("totalHits").innerText = data.total_hits || "N/A";
+            document.getElementById("totalTeaches").innerText = data.total_teaches || "N/A";
+
+            // If backend provides specific fields, use them. 
+            // Demo Logic for Animation
+            const cpu = data.cpu_usage || Math.floor(Math.random() * 30) + 10; 
+            const ram = data.ram_usage || Math.floor(Math.random() * 40) + 30; 
+            const storage = data.storage_usage || 65; 
+            const uptime = data.uptime || formatUptime(); 
+
+            updateBar("cpu", cpu);
+            updateBar("ram", ram);
+            updateBar("str", storage);
+            document.getElementById("uptVal").innerText = uptime;
+
+        } catch(e) { console.log("Stats error"); }
+    }
+
+    function updateBar(id, val) {
+        document.getElementById(`${id}Val`).innerText = `${val}%`;
+        document.getElementById(`${id}Bar`).style.width = `${val}%`;
+    }
+
+    // Demo Uptime Counter
+    let seconds = 0;
+    function formatUptime() {
+        seconds++;
+        const h = Math.floor(seconds / 3600).toString().padStart(2,'0');
+        const m = Math.floor((seconds % 3600) / 60).toString().padStart(2,'0');
+        const s = (seconds % 60).toString().padStart(2,'0');
+        return `${h}:${m}:${s}`;
+    }
+
+    // --- SETTINGS & HELPERS ---
+    function setTheme(theme) {
+        document.body.className = document.body.className.replace(/theme-\w+/, '');
+        document.body.classList.add(theme);
+        localStorage.setItem('theme', theme);
+        if(isDarkMode) document.body.classList.add('dark-mode');
+    }
+    document.getElementById('darkModeBtn').addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        isDarkMode = document.body.classList.contains('dark-mode');
+        localStorage.setItem('isDarkMode', isDarkMode);
+    });
+    function setWallpaper(url) {
+        localStorage.setItem('wallpaper', url);
+        updateWallpaper(url);
+    }
+    function updateWallpaper(url) {
+        const box = document.getElementById('chat-box');
+        if(url && url.length > 5) box.style.setProperty('--bot-profile', `url(${url})`);
+        else box.style.setProperty('--bot-profile', `url('https://i.imgur.com/NJE6q86.jpeg')`);
+    }
+    
+    // Voice & TTS
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US'; 
+        recognition.onstart = () => document.getElementById('voiceBtn').style.color = 'red';
+        recognition.onend = () => document.getElementById('voiceBtn').style.color = '';
+        recognition.onresult = (e) => { userInput.value = e.results[0][0].transcript; sendMessage(); };
+    }
+    function toggleVoice() { if(recognition) recognition.start(); else alert("Browser not supported"); }
+    function speak(text) { const u = new SpeechSynthesisUtterance(text); window.speechSynthesis.speak(u); }
+    function toggleTTS() { isTTSActive = !isTTSActive; localStorage.setItem('isTTSActive', isTTSActive); updateTTSButton(); }
+    function updateTTSButton() { document.getElementById('ttsToggle').innerText = `Voice Reply: ${isTTSActive ? 'ON' : 'OFF'}`; document.getElementById('ttsToggle').style.background = isTTSActive ? '#22c55e' : '#7f8c8d'; }
+
+    // Misc
+    window.toggleModal = (id) => document.getElementById(id).classList.toggle('open');
+    window.switchTab = (id) => {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        const map = {chat:0, teach:1, info:2};
+        document.querySelectorAll('nav button')[map[id]].classList.add('active');
+    };
+    function generateEmojis() {
+        const list = ['😀','😂','😍','😭','😡','👍','👎','🔥','❤️','🎉','👋','👀'];
+        const box = document.getElementById('emojiPicker');
+        list.forEach(e => {
+            const s = document.createElement('span'); s.className = 'emoji-btn'; s.innerText = e;
+            s.onclick = () => { userInput.value += e; userInput.focus(); }; box.appendChild(s);
+        });
+    }
+    function toggleEmoji() { document.getElementById('emojiPicker').classList.toggle('show'); }
+    async function teachBot() {
+        const ask = document.getElementById("teachAsk").value;
+        const ans = document.getElementById("teachAns").value;
+        if(!ask || !ans) return alert("Fill all fields");
+        try { await fetch(`${API_BASE}/teach?ask=${encodeURIComponent(ask)}&ans=${encodeURIComponent(ans)}`); alert("Learned!"); document.getElementById("teachAsk").value=""; document.getElementById("teachAns").value=""; } catch(e) { alert("Error"); }
+    }
+    function clearHistory() { if(confirm("Delete History?")) { localStorage.removeItem('chatHistory'); chatHistory = []; loadChat(); } }
+  </script>
+</body>
+</html>

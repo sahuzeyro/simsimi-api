@@ -1,0 +1,31 @@
+{
+  "name": "tanjiro-simsimi-api",
+  "version": "1.0.0",
+  "description": "Tanjiro's Simsimi API",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js", 
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "simsimi",
+    "api",
+    "express",
+    "chatbot"
+  ],
+  "author": "John Arida",
+  "license": "MIT",
+  "dependencies": {
+    "@types/node": "^18.0.6",
+    "archiver": "^7.0.1", 
+    "boxen": "^7.0.1",
+    "chalk": "^5.2.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "fs-extra": "^11.1.0",
+    "helmet": "^6.0.1",
+    "node-fetch": "^3.2.6",
+    "string-similarity": "^4.0.4"
+  }
+}
