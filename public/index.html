@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Baby Bot • API Dashboard</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       /* Colors */
@@ -240,15 +239,16 @@
       </div>
     </div>
     <div class="header-actions">
-      <i class="fas fa-moon" id="darkModeBtn"></i>
-      <i class="fas fa-cog" onclick="toggleModal('settingsModal')"></i>
+      <i class="fas fa-bars" onclick="toggleMenu()" title="Menu" role="button" tabindex="0" aria-label="Open menu" style="cursor:pointer;"></i>
+      <i class="fas fa-moon" id="darkModeBtn" role="button" tabindex="0" aria-label="Toggle dark mode"></i>
+      <i class="fas fa-cog" onclick="toggleModal('settingsModal')" role="button" tabindex="0" aria-label="Open settings"></i>
     </div>
   </header>
 
-  <nav>
-    <button class="active" onclick="switchTab('chat')">Chat</button>
-    <button onclick="switchTab('teach')">Teach</button>
-    <button onclick="switchTab('info')">Info</button>
+  <nav aria-label="Main">
+    <button class="active" onclick="switchTab('chat')" aria-pressed="true">Chat</button>
+    <button onclick="switchTab('teach')" aria-pressed="false">Teach</button>
+    <button onclick="switchTab('info')" aria-pressed="false">Info</button>
   </nav>
 
   <section id="chat" class="active">
@@ -261,10 +261,10 @@
     </div>
     <div class="input-area">
       <div class="emoji-picker" id="emojiPicker"></div>
-      <button class="icon-btn" onclick="toggleEmoji()"><i class="fas fa-smile" style="color:#f7b928"></i></button>
-      <input type="text" id="userMessage" placeholder="Type a message..." autocomplete="off">
-      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()"><i class="fas fa-microphone"></i></button>
-      <button id="sendBtn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+      <button class="icon-btn" onclick="toggleEmoji()" aria-label="Open emoji picker"><i class="fas fa-smile" style="color:#f7b928"></i></button>
+      <input type="text" id="userMessage" placeholder="Type a message..." autocomplete="off" aria-label="Type a message">
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" aria-label="Voice input"><i class="fas fa-microphone"></i></button>
+      <button id="sendBtn" onclick="sendMessage()" aria-label="Send message"><i class="fas fa-paper-plane"></i></button>
     </div>
   </section>
 
@@ -272,9 +272,16 @@
     <div class="card" style="margin: 20px;">
       <h2><i class="fas fa-graduation-cap"></i> Teach Me</h2>
       <p style="color:var(--text-sub); font-size:14px;">Teach the bot new replies.</p>
-      <input type="text" class="styled-input" id="teachAsk" placeholder="User says...">
-      <input type="text" class="styled-input" id="teachAns" placeholder="Bot replies...">
+      <input type="text" class="styled-input" id="teachAsk" placeholder="User says..." aria-label="User question to teach">
+      <input type="text" class="styled-input" id="teachAns" placeholder="Bot replies..." aria-label="Bot reply to teach">
       <button class="btn-primary" onclick="teachBot()">Submit</button>
+    </div>
+
+    <div class="card" style="margin: 20px; margin-top: 0;">
+      <h2><i class="fas fa-circle-question"></i> Asked, But No Answer Yet</h2>
+      <p style="color:var(--text-sub); font-size:14px;">Questions people asked that the bot could not answer. Click one to teach it above.</p>
+      <div id="unmatchedList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">Loading...</div>
+      <button class="btn-primary" style="background:#666;" onclick="loadUnmatched()">Refresh List</button>
     </div>
   </section>
 
@@ -374,18 +381,82 @@
     <p style="text-align:center; color:#aaa; font-size:11px;">© 2025 BABY BOT • DEV ULLASH</p>
   </section>
 
+  <section id="admin">
+    <div class="card" style="margin: 20px;">
+      <h2><i class="fas fa-shield-halved"></i> Admin Panel</h2>
+      <p style="color:var(--text-sub); font-size:14px;" id="adminStatusText">Checking login status...</p>
+      <button class="btn-primary" onclick="toggleMenu()">Open Menu / Login</button>
+    </div>
+
+    <div class="card" style="margin: 20px; margin-top: 0;">
+      <h2><i class="fas fa-database"></i> Data Management</h2>
+      <p style="color:var(--text-sub); font-size:14px;" id="adminDataCount">Loading data...</p>
+
+      <input type="text" class="styled-input" id="newAskInput" placeholder="New question..." aria-label="New question">
+      <input type="text" class="styled-input" id="newAnsInput" placeholder="Answer (separate multiple answers with comma)" aria-label="New answer">
+      <button class="btn-primary" style="margin-bottom:16px;" onclick="addAdminData()">➕ Add Data</button>
+
+      <div style="display:flex; gap:8px;">
+        <input type="text" class="styled-input" id="adminDataSearch" placeholder="Search by question..." aria-label="Search questions" style="margin-bottom:0;">
+        <button class="btn-primary" style="width:auto; padding:0 18px; white-space:nowrap;" onclick="searchAdminData()">Search</button>
+      </div>
+
+      <div id="adminDataList" style="display:flex; flex-direction:column; gap:12px; margin-top:16px;">Loading...</div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-top:14px;">
+        <button class="btn-primary" style="width:auto; padding:8px 14px; background:#666;" id="adminDataPrevBtn" onclick="loadAdminData(adminDataPage - 1)">⬅ Prev</button>
+        <span id="adminDataPageInfo" style="font-size:13px; color:var(--text-sub);">Page 1</span>
+        <button class="btn-primary" style="width:auto; padding:8px 14px; background:#666;" id="adminDataNextBtn" onclick="loadAdminData(adminDataPage + 1)">Next ➡</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin: 20px; margin-top: 0;">
+      <h2><i class="fas fa-clock"></i> Pending Teach</h2>
+      <p style="color:var(--text-sub); font-size:14px;">Auto-learned question-answer pairs from chats. Nothing teaches the bot until you Approve. Pending answers are never used before approval.</p>
+      <div id="pendingList" style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;">Loading...</div>
+      <button class="btn-primary" style="background:#666;" onclick="loadPending()">Refresh Pending List</button>
+    </div>
+
+    <div class="card" style="margin: 20px; margin-top: 0;">
+      <h2><i class="fas fa-box-archive"></i> Backup</h2>
+      <p style="color:var(--text-sub); font-size:14px;" id="backupInfoText">Loading backup info...</p>
+      <a class="btn-primary" href="/admin/backup/download" style="display:block; text-align:center; text-decoration:none; margin-bottom:12px;">⬇ Download Latest Backup</a>
+      <button class="btn-primary" style="background:#666;" onclick="loadBackupInfo()">Refresh Backup Info</button>
+    </div>
+  </section>
+
+  <div id="menuModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0">Menu</h3>
+
+      <div id="menuLoginArea">
+        <p style="color:var(--text-sub); font-size:14px;">Admin? Login to open the Admin Panel.</p>
+        <input type="password" class="styled-input" id="menuAdminPassword" placeholder="Admin password" aria-label="Admin password" autocomplete="current-password">
+        <button class="btn-primary" onclick="adminLoginFromMenu()">Admin Login</button>
+      </div>
+
+      <div id="menuLoggedArea" style="display:none;">
+        <p style="color:var(--text-sub); font-size:14px;">✅ Logged in as Admin</p>
+        <button class="btn-primary" style="margin-bottom:12px;" onclick="openAdminPanel()">Open Admin Panel</button>
+        <button class="btn-primary" style="background:#666;" onclick="adminLogout()">Logout</button>
+      </div>
+
+      <button class="btn-primary" style="margin-top:15px; background:#666;" onclick="toggleModal('menuModal')">Close</button>
+    </div>
+  </div>
+
   <div id="settingsModal" class="modal">
     <div class="modal-content">
       <h3 style="margin-top:0">Settings</h3>
       <p><strong>Color Theme</strong></p>
       <div style="margin-bottom:20px;">
-        <div class="theme-circle" style="background:#0084ff;" onclick="setTheme('theme-blue')"></div>
-        <div class="theme-circle" style="background:#a855f7;" onclick="setTheme('theme-purple')"></div>
-        <div class="theme-circle" style="background:#f97316;" onclick="setTheme('theme-orange')"></div>
-        <div class="theme-circle" style="background:#22c55e;" onclick="setTheme('theme-green')"></div>
+        <div class="theme-circle" style="background:#0084ff;" onclick="setTheme('theme-blue')" role="button" tabindex="0" aria-label="Blue theme"></div>
+        <div class="theme-circle" style="background:#a855f7;" onclick="setTheme('theme-purple')" role="button" tabindex="0" aria-label="Purple theme"></div>
+        <div class="theme-circle" style="background:#f97316;" onclick="setTheme('theme-orange')" role="button" tabindex="0" aria-label="Orange theme"></div>
+        <div class="theme-circle" style="background:#22c55e;" onclick="setTheme('theme-green')" role="button" tabindex="0" aria-label="Green theme"></div>
       </div>
       <p><strong>Wallpaper URL</strong></p>
-      <input type="text" class="styled-input" id="bgUrlInput" placeholder="Paste image link..." onchange="setWallpaper(this.value)">
+      <input type="text" class="styled-input" id="bgUrlInput" placeholder="Paste image link..." aria-label="Wallpaper image URL" onchange="setWallpaper(this.value)">
       <p><strong>Bot Voice</strong></p>
       <button id="ttsToggle" class="btn-primary" style="padding:8px;" onclick="toggleTTS()">Voice Reply: OFF</button>
       <button class="btn-primary" style="margin-top:15px; background:#666;" onclick="toggleModal('settingsModal')">Close</button>
@@ -396,7 +467,17 @@
   <audio id="snd-receive" src="https://cdn.pixabay.com/audio/2022/03/10/audio_c8c8a73467.mp3"></audio>
 
   <script>
-    const API_BASE = ""; 
+    const API_BASE = "";
+
+    // Auto Learning-এর জন্য এই browser-এর স্থায়ী senderID (conversation চেনার জন্য)
+    const BOT_SENDER_ID = (() => {
+        let id = localStorage.getItem('botSenderID');
+        if (!id) {
+            id = 'web-' + Math.random().toString(36).slice(2, 12);
+            localStorage.setItem('botSenderID', id);
+        }
+        return id;
+    })();
 
     // --- STATE ---
     let chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
@@ -414,9 +495,10 @@
         updateTTSButton();
         generateEmojis();
         
-        // Start Stats Loop
-        updateStats();
-        setInterval(updateStats, 2000); 
+        // Start Stats Loop (hidden tab-এ বন্ধ থাকে)
+        startStatsPolling();
+        loadUnmatched();
+        refreshAdminSession();
     };
 
     // --- CHAT FUNCTIONS ---
@@ -424,7 +506,7 @@
     const userInput = document.getElementById("userMessage");
 
     function loadChat() {
-        chatBox.innerHTML = '';
+        chatBox.replaceChildren();
         if(chatHistory.length === 0) {
             addBubble("Hi! I am Baby Bot. How can I help?", "bot", false);
         } else {
@@ -435,10 +517,16 @@
     function addBubble(text, sender, save = true) {
         const div = document.createElement("div");
         div.className = `message ${sender}`;
-        let content = '';
-        if(sender === 'bot') content += `<img src="https://i.imgur.com/NJE6q86.jpeg" alt="Bot">`;
-        content += `<div class="msg-content">${text}</div>`;
-        div.innerHTML = content;
+        if(sender === 'bot') {
+            const avatar = document.createElement("img");
+            avatar.src = "https://i.imgur.com/NJE6q86.jpeg";
+            avatar.alt = "Bot";
+            div.appendChild(avatar);
+        }
+        const content = document.createElement("div");
+        content.className = "msg-content";
+        content.textContent = String(text ?? "");
+        div.appendChild(content);
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -454,7 +542,18 @@
     function showTyping() {
         const div = document.createElement("div");
         div.id = "typing-bubble"; div.className = "message bot";
-        div.innerHTML = `<img src="https://i.imgur.com/NJE6q86.jpeg"><div class="msg-content typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+        const avatar = document.createElement("img");
+        avatar.src = "https://i.imgur.com/NJE6q86.jpeg";
+        avatar.alt = "";
+        div.appendChild(avatar);
+        const content = document.createElement("div");
+        content.className = "msg-content typing";
+        for (let i = 0; i < 3; i++) {
+            const dot = document.createElement("div");
+            dot.className = "dot";
+            content.appendChild(dot);
+        }
+        div.appendChild(content);
         chatBox.appendChild(div); chatBox.scrollTop = chatBox.scrollHeight;
     }
 
@@ -466,7 +565,7 @@
         document.getElementById('emojiPicker').classList.remove('show');
         showTyping();
         try {
-            const res = await fetch(`${API_BASE}/simsimi?text=${encodeURIComponent(text)}`);
+            const res = await fetch(`${API_BASE}/simsimi?text=${encodeURIComponent(text)}&senderID=${encodeURIComponent(BOT_SENDER_ID)}&senderName=${encodeURIComponent('Web User')}`);
             const data = await res.json();
             document.getElementById("typing-bubble").remove();
             const reply = data.response || "I am learning...";
@@ -482,6 +581,22 @@
     userInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
 
     // --- SYSTEM STATS & API ---
+    let statsPollTimer = null;
+    function startStatsPolling() {
+        if (statsPollTimer || document.hidden) return;
+        updateStats();
+        statsPollTimer = setInterval(updateStats, 15000);
+    }
+    function stopStatsPolling() {
+        if (!statsPollTimer) return;
+        clearInterval(statsPollTimer);
+        statsPollTimer = null;
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopStatsPolling();
+        else startStatsPolling();
+    });
+
     async function updateStats() {
         try {
             const res = await fetch(`${API_BASE}/stats`);
@@ -533,14 +648,30 @@
         isDarkMode = document.body.classList.contains('dark-mode');
         localStorage.setItem('isDarkMode', isDarkMode);
     });
+    document.querySelectorAll('[role="button"][tabindex="0"]').forEach(el => {
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                el.click();
+            }
+        });
+    });
     function setWallpaper(url) {
         localStorage.setItem('wallpaper', url);
         updateWallpaper(url);
     }
     function updateWallpaper(url) {
         const box = document.getElementById('chat-box');
-        if(url && url.length > 5) box.style.setProperty('--bot-profile', `url(${url})`);
-        else box.style.setProperty('--bot-profile', `url('https://i.imgur.com/NJE6q86.jpeg')`);
+        let safeUrl = 'https://i.imgur.com/NJE6q86.jpeg';
+        try {
+            const parsed = new URL(String(url || '').trim());
+            if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.href.length > 5) {
+                safeUrl = parsed.href;
+            }
+        } catch (e) {
+            // invalid/empty wallpaper URL হলে default থাকবে
+        }
+        box.style.setProperty('--bot-profile', `url(${JSON.stringify(safeUrl)})`);
     }
     
     // Voice & TTS
@@ -562,10 +693,18 @@
     window.toggleModal = (id) => document.getElementById(id).classList.toggle('open');
     window.switchTab = (id) => {
         document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+        });
         document.getElementById(id).classList.add('active');
         const map = {chat:0, teach:1, info:2};
-        document.querySelectorAll('nav button')[map[id]].classList.add('active');
+        const navBtn = document.querySelectorAll('nav button')[map[id]];
+        if (navBtn) {
+            navBtn.classList.add('active');
+            navBtn.setAttribute('aria-pressed', 'true');
+        }
+        if (id === 'admin') { loadPending(); loadAdminData(1); loadBackupInfo(); }
     };
     function generateEmojis() {
         const list = ['😀','😂','😍','😭','😡','👍','👎','🔥','❤️','🎉','👋','👀'];
@@ -581,6 +720,330 @@
         const ans = document.getElementById("teachAns").value;
         if(!ask || !ans) return alert("Fill all fields");
         try { await fetch(`${API_BASE}/teach?ask=${encodeURIComponent(ask)}&ans=${encodeURIComponent(ans)}`); alert("Learned!"); document.getElementById("teachAsk").value=""; document.getElementById("teachAns").value=""; } catch(e) { alert("Error"); }
+    }
+    async function loadUnmatched() {
+        const box = document.getElementById("unmatchedList");
+        if (!box) return;
+        try {
+            const res = await fetch(API_BASE + "/unmatched?limit=20");
+            const data = await res.json();
+            box.replaceChildren();
+            if (!data.items || data.items.length === 0) {
+                box.textContent = "No unanswered questions yet";
+                return;
+            }
+            data.items.forEach(item => {
+                const row = document.createElement("button");
+                row.className = "chip";
+                row.style.textAlign = "left";
+                row.textContent = (item.example || item.ask) + " (" + item.count + "x asked)";
+                row.title = "Click to teach this question";
+                row.onclick = () => {
+                    document.getElementById("teachAsk").value = item.example || item.ask;
+                    document.getElementById("teachAsk").focus();
+                };
+                box.appendChild(row);
+            });
+        } catch (e) {
+            box.textContent = "Could not load the list.";
+        }
+    }
+    // --- ADMIN: Pending Teach ---
+    // --- ADMIN: Menu Login / Session ---
+    let adminLoggedIn = false;
+    let adminDataPage = 1;
+    let adminDataTotalPages = 1;
+    let adminDataQuery = "";
+
+    function renderMenuState() {
+        const loginArea = document.getElementById('menuLoginArea');
+        const loggedArea = document.getElementById('menuLoggedArea');
+        const statusText = document.getElementById('adminStatusText');
+        if (loginArea) loginArea.style.display = adminLoggedIn ? 'none' : 'block';
+        if (loggedArea) loggedArea.style.display = adminLoggedIn ? 'block' : 'none';
+        if (statusText) statusText.textContent = adminLoggedIn
+            ? '✅ Logged in as Admin. Changes here apply to the bot immediately.'
+            : 'Not logged in. Use the ☰ Menu button (top right) → Admin Login.';
+    }
+    function toggleMenu() {
+        renderMenuState();
+        toggleModal('menuModal');
+    }
+    async function refreshAdminSession() {
+        try {
+            const res = await fetch(API_BASE + '/admin/session', { credentials: 'include' });
+            const data = await res.json();
+            adminLoggedIn = !!data.loggedIn;
+            if (!data.configured) {
+                const statusText = document.getElementById('adminStatusText');
+                if (statusText) statusText.textContent = '⚠️ Admin login is disabled: ADMIN_KEY is not set on the server.';
+            }
+        } catch (e) {
+            adminLoggedIn = false;
+        }
+        renderMenuState();
+    }
+    async function adminLoginFromMenu() {
+        const input = document.getElementById('menuAdminPassword');
+        const key = input.value;
+        if (!key) return alert("Enter the admin password");
+        try {
+            const res = await fetch(API_BASE + '/admin/login', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key })
+            });
+            const data = await res.json();
+            if (data.code === 200) {
+                adminLoggedIn = true;
+                localStorage.removeItem('adminKey');
+                input.value = '';
+                renderMenuState();
+                toggleModal('menuModal');
+                switchTab('admin');
+            } else {
+                alert(data.message || "Login failed");
+            }
+        } catch (e) {
+            alert("Login error");
+        }
+    }
+    async function adminLogout() {
+        try {
+            await fetch(API_BASE + '/admin/logout', { method: 'POST', credentials: 'include' });
+        } catch (e) {}
+        adminLoggedIn = false;
+        renderMenuState();
+        toggleModal('menuModal');
+        switchTab('chat');
+    }
+    function openAdminPanel() {
+        toggleModal('menuModal');
+        switchTab('admin');
+    }
+
+    // --- ADMIN: Data Management ---
+    function searchAdminData() {
+        adminDataQuery = document.getElementById('adminDataSearch').value.trim();
+        loadAdminData(1);
+    }
+    async function loadAdminData(page) {
+        const box = document.getElementById('adminDataList');
+        if (!box) return;
+        if (typeof page === 'number') adminDataPage = Math.max(1, Math.min(page, adminDataTotalPages || 1));
+        try {
+            const data = await adminRequest('/admin/data?page=' + adminDataPage + '&limit=20&q=' + encodeURIComponent(adminDataQuery));
+            if (data.code === 401 || data.code === 403 || data.code === 503) {
+                adminLoggedIn = false;
+                renderMenuState();
+                box.textContent = '🔒 Admin login required. Use the ☰ Menu button to login.';
+                document.getElementById('adminDataCount').textContent = 'Not logged in.';
+                return;
+            }
+            adminDataTotalPages = data.pages || 1;
+            if (adminDataPage > adminDataTotalPages) adminDataPage = adminDataTotalPages;
+            document.getElementById('adminDataCount').textContent = 'Total questions: ' + data.total;
+            document.getElementById('adminDataPageInfo').textContent = 'Page ' + data.page + ' / ' + data.pages;
+            document.getElementById('adminDataPrevBtn').disabled = data.page <= 1;
+            document.getElementById('adminDataNextBtn').disabled = data.page >= data.pages;
+            box.replaceChildren();
+            if (!data.items || data.items.length === 0) {
+                box.textContent = 'No data found.';
+                return;
+            }
+            data.items.forEach(item => {
+                const card = document.createElement('div');
+                card.style.cssText = 'border:1px solid rgba(0,0,0,0.12); border-radius:12px; padding:12px; background:var(--input-bg);';
+
+                const askLabel = document.createElement('label');
+                askLabel.textContent = 'Question';
+                askLabel.style.cssText = 'font-size:12px; font-weight:600;';
+                card.appendChild(askLabel);
+                const askInput = document.createElement('input');
+                askInput.type = 'text';
+                askInput.className = 'styled-input';
+                askInput.value = item.ask;
+                card.appendChild(askInput);
+
+                const ansLabel = document.createElement('label');
+                ansLabel.textContent = 'Answers (one per line — empty all lines and Save to remove this entry)';
+                ansLabel.style.cssText = 'font-size:12px; font-weight:600;';
+                card.appendChild(ansLabel);
+                const ansInput = document.createElement('textarea');
+                ansInput.className = 'styled-input';
+                ansInput.rows = Math.max(2, item.ans.length);
+                ansInput.style.fontFamily = 'inherit';
+                ansInput.value = item.ans.join('\n');
+                card.appendChild(ansInput);
+
+                const btnRow = document.createElement('div');
+                btnRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+
+                const saveBtn = document.createElement('button');
+                saveBtn.className = 'btn-primary';
+                saveBtn.style.cssText = 'width:auto; padding:8px 14px; background:#22c55e;';
+                saveBtn.textContent = '💾 Save';
+                saveBtn.onclick = async () => {
+                    const answers = ansInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+                    const r = await adminRequest('/admin/data/update', 'POST', { originalAsk: item.ask, ask: askInput.value, ans: answers });
+                    alert(r.message || 'Saved');
+                    loadAdminData(adminDataPage);
+                };
+                btnRow.appendChild(saveBtn);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'btn-primary';
+                removeBtn.style.cssText = 'width:auto; padding:8px 14px; background:#ff4757;';
+                removeBtn.textContent = '🗑 Remove';
+                removeBtn.onclick = async () => {
+                    if (!confirm('Remove this question-answer entry permanently?')) return;
+                    const r = await adminRequest('/admin/data/remove', 'POST', { ask: item.ask });
+                    alert(r.message || 'Removed');
+                    loadAdminData(adminDataPage);
+                };
+                btnRow.appendChild(removeBtn);
+
+                card.appendChild(btnRow);
+                box.appendChild(card);
+            });
+        } catch (e) {
+            box.textContent = 'Could not load data.';
+        }
+    }
+    async function addAdminData() {
+        const ask = document.getElementById('newAskInput').value.trim();
+        const answers = document.getElementById('newAnsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!ask || !answers.length) return alert('Fill question and answer');
+        const r = await adminRequest('/admin/data', 'POST', { ask, ans: answers });
+        alert(r.message || 'Added');
+        if (r.code === 200) {
+            document.getElementById('newAskInput').value = '';
+            document.getElementById('newAnsInput').value = '';
+            adminDataQuery = '';
+            document.getElementById('adminDataSearch').value = '';
+            loadAdminData(1);
+        }
+    }
+
+    // --- ADMIN: Backup ---
+    async function loadBackupInfo() {
+        const text = document.getElementById('backupInfoText');
+        if (!text) return;
+        try {
+            const data = await adminRequest('/admin/backup');
+            if (data.code === 401 || data.code === 403 || data.code === 503) {
+                text.textContent = '🔒 Admin login required to download backups.';
+                return;
+            }
+            if (!data.exists) {
+                text.textContent = 'No automatic backup zip found yet (one is created automatically when the server starts).';
+                return;
+            }
+            const kb = Math.max(1, Math.round(data.size / 1024));
+            text.textContent = 'Latest backup: ' + data.filename + ' • ' + kb + ' KB • ' + new Date(data.modifiedAt).toLocaleString();
+        } catch (e) {
+            text.textContent = 'Could not load backup info.';
+        }
+    }
+    async function adminRequest(path, method, body) {
+        const opts = { method: method || 'GET', credentials: 'include', headers: {} };
+        if (opts.method === 'POST') opts.headers['X-Admin-Request'] = '1';
+        if (body) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(API_BASE + path, opts);
+        return res.json();
+    }
+    async function loadPending() {
+        const box = document.getElementById("pendingList");
+        if (!box) return;
+        try {
+            const data = await adminRequest('/pending?status=pending&limit=100');
+            box.replaceChildren();
+            if (data.code === 401 || data.code === 403 || data.code === 503) {
+                box.textContent = "🔒 Admin login required. Use the ☰ Menu button to login.";
+                return;
+            }
+            if (!data.items || data.items.length === 0) {
+                box.textContent = "No pending teach items 🎉";
+                return;
+            }
+            data.items.forEach(item => {
+                const card = document.createElement("div");
+                card.style.cssText = "border:1px solid rgba(0,0,0,0.12); border-radius:12px; padding:12px; background:var(--input-bg);";
+
+                const meta = document.createElement("p");
+                meta.style.cssText = "margin:0 0 8px; font-size:12px; color:var(--text-sub);";
+                meta.textContent = item.source + " • asked " + item.count + "x • " + (item.senderName || item.senderID || "unknown");
+                card.appendChild(meta);
+
+                const askLabel = document.createElement("label");
+                askLabel.textContent = "Question";
+                askLabel.style.cssText = "font-size:12px; font-weight:600;";
+                card.appendChild(askLabel);
+                const askInput = document.createElement("input");
+                askInput.type = "text";
+                askInput.className = "styled-input";
+                askInput.value = item.ask;
+                card.appendChild(askInput);
+
+                const ansLabel = document.createElement("label");
+                ansLabel.textContent = "Answer";
+                ansLabel.style.cssText = "font-size:12px; font-weight:600;";
+                card.appendChild(ansLabel);
+                const ansInput = document.createElement("input");
+                ansInput.type = "text";
+                ansInput.className = "styled-input";
+                ansInput.value = item.ans;
+                card.appendChild(ansInput);
+
+                const btnRow = document.createElement("div");
+                btnRow.style.cssText = "display:flex; gap:8px; flex-wrap:wrap;";
+
+                const saveBtn = document.createElement("button");
+                saveBtn.className = "btn-primary";
+                saveBtn.style.width = "auto";
+                saveBtn.style.padding = "8px 14px";
+                saveBtn.textContent = "Save Edit";
+                saveBtn.onclick = async () => {
+                    const r = await adminRequest('/pending/edit', 'POST', { id: item.id, ask: askInput.value, ans: ansInput.value });
+                    alert(r.message || "Saved");
+                    loadPending();
+                };
+                btnRow.appendChild(saveBtn);
+
+                const approveBtn = document.createElement("button");
+                approveBtn.className = "btn-primary";
+                approveBtn.style.cssText = "width:auto; padding:8px 14px; background:#22c55e;";
+                approveBtn.textContent = "Approve ✅";
+                approveBtn.onclick = async () => {
+                    if (!confirm("Approve this pair? It will be taught to the bot.")) return;
+                    const r = await adminRequest('/pending/approve', 'POST', { id: item.id, ask: askInput.value, ans: ansInput.value });
+                    alert(r.message || "Done");
+                    loadPending();
+                };
+                btnRow.appendChild(approveBtn);
+
+                const rejectBtn = document.createElement("button");
+                rejectBtn.className = "btn-primary";
+                rejectBtn.style.cssText = "width:auto; padding:8px 14px; background:#ff4757;";
+                rejectBtn.textContent = "Reject ❌";
+                rejectBtn.onclick = async () => {
+                    if (!confirm("Reject this pair? It will NOT be taught.")) return;
+                    const r = await adminRequest('/pending/reject', 'POST', { id: item.id });
+                    alert(r.message || "Done");
+                    loadPending();
+                };
+                btnRow.appendChild(rejectBtn);
+
+                card.appendChild(btnRow);
+                box.appendChild(card);
+            });
+        } catch (e) {
+            box.textContent = "Could not load pending list.";
+        }
     }
     function clearHistory() { if(confirm("Delete History?")) { localStorage.removeItem('chatHistory'); chatHistory = []; loadChat(); } }
   </script>
