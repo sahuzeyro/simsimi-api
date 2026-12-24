@@ -35,9 +35,6 @@
       --border: rgba(255,255,255,.12);
       --shadow: 0 14px 36px rgba(0,0,0,.35);
     }
-    body.theme-purple { --primary: #9333ea; --primary-grad: linear-gradient(135deg, #9333ea 0%, #ec4899 100%); }
-    body.theme-orange { --primary: #ea580c; --primary-grad: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%); }
-    body.theme-green { --primary: #16a34a; --primary-grad: linear-gradient(135deg, #16a34a 0%, #22c55e 100%); }
 
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -310,12 +307,6 @@
     }
     .modal-content h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: -.02em; }
     .modal-content p { color: var(--text-sub); font-size: 14px; line-height: 1.5; }
-    .theme-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-    .theme-circle {
-      width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
-      border: 3px solid var(--border); display: inline-grid; place-items: center; padding: 0;
-    }
-
     @media (max-width: 900px) { .sys-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     @media (max-width: 640px) {
       .header-text p { display: none; }
@@ -490,28 +481,7 @@
         </div>
       </div>
 
-      <button type="button" class="btn-primary btn-gray" style="margin-top:12px;" onclick="toggleModal('menuModal'); toggleModal('settingsModal')">⚙️ Settings &amp; Appearance</button>
       <button type="button" class="btn-primary btn-gray" style="margin-top:15px;" onclick="toggleModal('menuModal')">Close</button>
-    </div>
-  </div>
-
-  <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-content">
-      <h3 id="settingsTitle">Settings</h3>
-      <p><strong>Color Theme</strong></p>
-      <div class="theme-row">
-        <button type="button" class="theme-circle" style="background:#2563eb;" onclick="setTheme('theme-blue')" aria-label="Blue theme"></button>
-        <button type="button" class="theme-circle" style="background:#9333ea;" onclick="setTheme('theme-purple')" aria-label="Purple theme"></button>
-        <button type="button" class="theme-circle" style="background:#ea580c;" onclick="setTheme('theme-orange')" aria-label="Orange theme"></button>
-        <button type="button" class="theme-circle" style="background:#16a34a;" onclick="setTheme('theme-green')" aria-label="Green theme"></button>
-      </div>
-      <p><strong>Wallpaper URL</strong></p>
-      <input type="text" class="styled-input" id="bgUrlInput" placeholder="Paste image link..." aria-label="Wallpaper image URL" onchange="setWallpaper(this.value)">
-      <p><strong>Bot Voice</strong></p>
-      <button type="button" id="ttsToggle" class="btn-primary" onclick="toggleTTS()">Voice Reply: OFF</button>
-      <p><strong>Appearance</strong></p>
-      <button type="button" id="darkModeToggleBtn" class="btn-primary btn-gray" onclick="toggleDarkMode()">🌙 Dark Mode: OFF</button>
-      <button type="button" class="btn-primary btn-gray" style="margin-top:15px;" onclick="toggleModal('settingsModal')">Close</button>
     </div>
   </div>
 
@@ -532,8 +502,7 @@
     // --- STATE ---
     let chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
     let isTTSActive = JSON.parse(localStorage.getItem('isTTSActive')) || false;
-    let currentTheme = localStorage.getItem('theme') || 'theme-blue';
-    let isDarkMode = JSON.parse(localStorage.getItem('isDarkMode')) || false;
+    let isDarkMode = false;
     let wallpaper = localStorage.getItem('wallpaper') || '';
     let adminLoggedIn = false;
     let sending = false;
@@ -541,13 +510,8 @@
     // --- INIT ---
     window.onload = () => {
         loadChat();
-        setTheme(currentTheme);
-        if (isDarkMode) document.body.classList.add('dark-mode');
-        updateDarkToggleBtn();
-        const bgInput = document.getElementById('bgUrlInput');
-        if (bgInput) bgInput.value = wallpaper || '';
+        applySystemTheme();
         updateWallpaper(wallpaper);
-        updateTTSButton();
         generateEmojis();
         startStatsPolling();
         loadUnmatched();
@@ -713,27 +677,18 @@
         return `${h}:${m}:${s}`;
     }
 
-    // --- SETTINGS & HELPERS ---
-    function setTheme(theme) {
-        document.body.className = document.body.className.replace(/theme-\w+/, '');
-        document.body.classList.add(theme);
-        try { localStorage.setItem('theme', theme); } catch (e) {}
-        if (isDarkMode) document.body.classList.add('dark-mode');
+    // --- THEME (automatic: phone/system dark mode অনুযায়ী) ---
+    const systemThemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function applySystemTheme() {
+        isDarkMode = !!(systemThemeQuery && systemThemeQuery.matches);
+        document.body.classList.toggle('dark-mode', isDarkMode);
     }
-    function updateDarkToggleBtn() {
-        const btn = document.getElementById('darkModeToggleBtn');
-        if (btn) btn.innerText = isDarkMode ? '☀️ Dark Mode: ON' : '🌙 Dark Mode: OFF';
-    }
-    function toggleDarkMode() {
-        document.body.classList.toggle('dark-mode');
-        isDarkMode = document.body.classList.contains('dark-mode');
-        try { localStorage.setItem('isDarkMode', isDarkMode); } catch (e) {}
-        updateDarkToggleBtn();
-    }
-    function setWallpaper(url) {
-        wallpaper = String(url || '');
-        try { localStorage.setItem('wallpaper', wallpaper); } catch (e) {}
-        updateWallpaper(wallpaper);
+    if (systemThemeQuery) {
+        if (typeof systemThemeQuery.addEventListener === 'function') {
+            systemThemeQuery.addEventListener('change', applySystemTheme);
+        } else if (typeof systemThemeQuery.addListener === 'function') {
+            systemThemeQuery.addListener(applySystemTheme);
+        }
     }
     function updateWallpaper(url) {
         const box = document.getElementById('chat-box');
@@ -767,16 +722,6 @@
     }
     function toggleVoice() { if (recognition) recognition.start(); else alert("Browser not supported"); }
     function speak(text) { const u = new SpeechSynthesisUtterance(text); window.speechSynthesis.speak(u); }
-    function toggleTTS() {
-        isTTSActive = !isTTSActive;
-        try { localStorage.setItem('isTTSActive', isTTSActive); } catch (e) {}
-        updateTTSButton();
-    }
-    function updateTTSButton() {
-        const btn = document.getElementById('ttsToggle');
-        btn.innerText = `Voice Reply: ${isTTSActive ? 'ON' : 'OFF'}`;
-        btn.style.background = isTTSActive ? '#22c55e' : '#64748b';
-    }
 
     // Misc
     window.toggleModal = (id) => document.getElementById(id).classList.toggle('open');
